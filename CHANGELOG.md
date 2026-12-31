@@ -11,6 +11,19 @@ change (0.0.4, 0.0.7, 0.0.21), are left out.
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- `--dazel-clean-orphans [--yes]` lists, or removes, the containers and output bases of workspaces that no
+  longer exist. It recognises the ones started by this version or later.
+
+### Changed
+
+- In per-workspace mode, a linked git worktree that publishes no ports no longer removes the shared container
+  of an older dazel. A build running in it from another checkout keeps running. The primary checkout still
+  replaces it.
+
 ## [1.0.0]
 
 First release maintained by Armis open source. A rewrite of the single-file 0.0.x `dazel.py` as a typed
@@ -214,7 +227,8 @@ behaviour changes.
   repository, with the workspace and bazel output directories mounted, and extra volumes from
   `DAZEL_VOLUMES`.
 
-[Unreleased]: https://github.com/ArmisSecurity/dazel/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ArmisSecurity/dazel/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ArmisSecurity/dazel/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ArmisSecurity/dazel/releases/tag/v1.0.0
 [0.0.43]: https://pypi.org/project/dazel/0.0.43/
 [0.0.42]: https://pypi.org/project/dazel/0.0.42/

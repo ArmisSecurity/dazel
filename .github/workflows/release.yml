@@ -70,7 +70,8 @@ jobs:
           push-to-registry: true
 
   github-release:
-    needs: [image]
+    # Not after `image`: the wheel attached here is what people install, and it does not depend on the image.
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write

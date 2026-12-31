@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Self
 
 from dazel import docker
-from dazel.bazel import bazel_argv, write_workspace_marker
+from dazel.bazel import WorkspaceMarker, bazel_argv, write_workspace_marker
 from dazel.clean import clean_workspace
 from dazel.compose import compose_steps
 from dazel.config import Config, load_config
@@ -19,7 +19,8 @@ from dazel.docker import Terminal
 from dazel.executor import Executor, Output, executor_for
 from dazel.legacy import clean_legacy
 from dazel.lock import LOCK_NAME, exclusive_lock
-from dazel.plan import Plan, host_dirs_to_create, is_predefined_network, make_plan
+from dazel.orphans import OrphanCleanup, clean_orphans
+from dazel.plan import Plan, host_dirs_to_create, is_predefined_network, make_plan, publish_ports
 
 logger = logging.getLogger("dazel")
 
@@ -135,6 +136,9 @@ class DockerInstance:
         legacy = cfg.instance_name
         if not cfg.per_workspace_container or legacy == plan.instance_name:
             return
+        if not publish_ports(cfg):
+            # It cannot be in the way here, and a checkout that still shares it may be running a build.
+            return
         if legacy not in executor.capture(docker.ps_argv(cfg, legacy, include_stopped=True)).split():
             return
         logger.warning("Removing the legacy shared container '%s' (it holds the published ports)", legacy)
@@ -190,7 +194,7 @@ class DockerInstance:
         for path in host_dirs_to_create(plan, cfg):
             path.mkdir(parents=True, exist_ok=True)
         if plan.digest and plan.layout.base:
-            write_workspace_marker(plan.layout.base, plan.workspace)
+            write_workspace_marker(plan.layout.base, WorkspaceMarker(plan.workspace, plan.instance_name))
         self._executor.call(docker.stop_argv(cfg, plan.instance_name), output=Output.DISCARD)
         self._executor.call(docker.rm_argv(cfg, plan.instance_name), output=Output.DISCARD)
         if rc := self._executor.call(run):
@@ -206,3 +210,7 @@ class DockerInstance:
     def clean_legacy(self, *, delete: bool) -> list[Path]:
         """List (and with ``delete`` remove) the legacy shared output base under the output root."""
         return clean_legacy(self.config, self.plan, self._executor, delete=delete)
+
+    def clean_orphans(self, *, delete: bool) -> OrphanCleanup:
+        """List (and with ``delete`` remove) what workspaces that no longer exist left behind."""
+        return clean_orphans(self.config, self.plan, self._executor, self.lock_path, delete=delete)

@@ -31,8 +31,8 @@ This fork continues that project: 1.0 is a typed rewrite of the original `dazel.
 ## Installation
 
 ```bash
-uv tool install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/dazel-1.0.0-py3-none-any.whl
-# or: pipx install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/dazel-1.0.0-py3-none-any.whl
+uv tool install https://github.com/ArmisSecurity/dazel/releases/download/v1.1.0/dazel-1.1.0-py3-none-any.whl
+# or: pipx install https://github.com/ArmisSecurity/dazel/releases/download/v1.1.0/dazel-1.1.0-py3-none-any.whl
 ```
 
 Install from the [GitHub releases](https://github.com/ArmisSecurity/dazel/releases). `dazel` on PyPI is
@@ -145,6 +145,7 @@ line:
 | `dazel --dazel-version` | Print the dazel version. |
 | `dazel --dazel-container-name` | Print the container name for this workspace (useful in scripts). |
 | `dazel --dazel-clean-workspace` | Remove this workspace's container, bazel output base and run file. This only works in per-workspace mode, because otherwise both are shared. |
+| `dazel --dazel-clean-orphans [--yes]` | List, or with `--yes` remove, the containers and output bases of workspaces that no longer exist. This only works in per-workspace mode. See [Parallel git worktrees](#parallel-git-worktrees). |
 | `dazel --dazel-clean-legacy [--yes]` | List, or with `--yes` delete, the shared output base left behind by dazel 0.0.x. See [Upgrading from 0.0.x](#upgrading-from-00x). |
 
 A command killed by signal N exits with status `128 + N`, like a shell. Ctrl-C reaches bazel in the
@@ -168,6 +169,12 @@ other. Set `DAZEL_PER_WORKSPACE_CONTAINER = True` to give each workspace:
   concurrent commands start the container once.
 - **Ports from the primary checkout only.** Linked worktrees publish no `DAZEL_PORTS`, so fixed ports
   don't collide (`DAZEL_PORTS_ONLY_PRIMARY`).
+
+Before removing a worktree, `dazel --dazel-clean-workspace` in it removes its container and output base.
+Afterwards, `dazel --dazel-clean-orphans --yes` in any other checkout with the same output root removes those of
+every workspace whose directory is gone. A workspace on a volume that is not mounted counts as gone too: its
+container and bazel outputs are removed, its files are not touched. Bases last started by dazel 1.0.0 are not
+recognised; remove those by hand.
 
 A per-workspace output base starts cold. Share work between them with a disk cache:
 `DAZEL_BAZEL_DISK_CACHE = "~/.cache/bazel-disk:/root/.cache/bazel-disk"` mounts one host directory in
@@ -496,10 +503,10 @@ shell. Compute the value in the rc file, which is Python, instead.
   - `DAZEL_BUILD_DIRECTORY` and `DAZEL_GROUPS`.
   - Restarting the container when an rc file changes.
 
-After switching to `DAZEL_PER_WORKSPACE_CONTAINER`, start dazel once (it removes the old shared `dazel`
-container), then run `dazel --dazel-clean-legacy` to see the shared output base 0.0.x left under the
-output root, and `dazel --dazel-clean-legacy --yes` to delete it. Scripts that hard-code the container name
-`dazel` should read `.dazel_run` or call `dazel --dazel-container-name`.
+After switching to `DAZEL_PER_WORKSPACE_CONTAINER`, start dazel once in the primary checkout (it removes the
+old shared `dazel` container; `docker rm -f dazel` does if one is still there), then run `dazel --dazel-clean-legacy` to see the shared output base 0.0.x left
+under the output root, and `dazel --dazel-clean-legacy --yes` to delete it. Scripts that hard-code the container
+name `dazel` should read `.dazel_run` or call `dazel --dazel-container-name`.
 
 On Linux the container runs as root, so files it writes into bind-mounted directories are root-owned.
 When dazel can't remove them, it retries through a throw-away container of the same image. If that also

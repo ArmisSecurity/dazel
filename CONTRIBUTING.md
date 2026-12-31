@@ -61,13 +61,13 @@ the Docker integration tests, a package build and a multi-arch image build. All 
 
 Maintainers release in four steps:
 
-1. Bump `version` in `pyproject.toml`.
+1. Bump `version` in `pyproject.toml` and in the install URLs of the README.
 2. Move the `Unreleased` changelog entries under the new version.
 3. Merge.
 4. Push a `v<version>` tag.
 
 The release workflow then publishes to `ghcr.io/armissecurity/dazel` and creates the GitHub release with
-the sdist and wheel. Publishing to PyPI is paused.
+the sdist and wheel, which do not expire. Publishing to PyPI is paused.
 
 ## Code of conduct
 

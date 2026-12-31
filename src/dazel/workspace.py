@@ -1,9 +1,11 @@
 """Workspace discovery and identity."""
 
 import hashlib
+import re
 from pathlib import Path
 
 WORKSPACE_MARKERS = ("WORKSPACE", "WORKSPACE.bazel", "MODULE.bazel")
+_DIGEST = re.compile(r"[0-9a-f]{32}")
 
 
 class WorkspaceNotFoundError(FileNotFoundError):
@@ -23,6 +25,11 @@ def find_workspace(start: Path) -> Path:
 def workspace_digest(directory: Path) -> str:
     """Return the md5 hex digest identifying a workspace by its real path."""
     return hashlib.md5(str(directory.resolve()).encode(), usedforsecurity=False).hexdigest()
+
+
+def is_workspace_digest(name: str) -> bool:
+    """Return whether ``name`` has the form of a ``workspace_digest``."""
+    return _DIGEST.fullmatch(name) is not None
 
 
 def _worktree_gitdir(directory: Path) -> Path | None:
