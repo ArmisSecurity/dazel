@@ -1,7 +1,7 @@
 # dazel
 
 [![CI](https://img.shields.io/github/actions/workflow/status/ArmisSecurity/dazel/ci.yml?branch=master&label=CI&color=0A66C2)](https://github.com/ArmisSecurity/dazel/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/dazel?color=0A66C2)](https://pypi.org/project/dazel/)
+[![Release](https://img.shields.io/github/v/release/ArmisSecurity/dazel?color=0A66C2)](https://github.com/ArmisSecurity/dazel/releases/latest)
 [![Python](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FArmisSecurity%2Fdazel%2Fmaster%2Fpyproject.toml&label=python&color=0A66C2)](pyproject.toml)
 [![License](https://img.shields.io/github/license/ArmisSecurity/dazel?color=0A66C2)](LICENSE)
 
@@ -21,17 +21,22 @@ shell). The workspace and bazel's output directories are bind mounted at the sam
 `bazel-out` and the rest work on the host exactly as they would without dazel. The container is built,
 started and restarted on demand.
 
-dazel is maintained by [Armis](https://www.armis.com) open source. It was created by
-[nadirizr](https://github.com/nadirizr) at [nadirizr/dazel](https://github.com/nadirizr/dazel), which
-published the 0.0.x releases. This repository continues that project: 1.0 is a typed rewrite of the
-original `dazel.py` that keeps its `.dazelrc` format, and the [changelog](CHANGELOG.md) covers the
-whole history.
+> **This is a maintained fork.** [Armis Security](https://www.armis.com) maintains this repository as open
+> source. dazel was created by [nadirizr](https://github.com/nadirizr) at
+> [nadirizr/dazel](https://github.com/nadirizr/dazel), which published the 0.0.x releases.
+
+This fork continues that project: 1.0 is a typed rewrite of the original `dazel.py` that keeps its
+`.dazelrc` format, and the [changelog](CHANGELOG.md) covers the whole history.
 
 ## Installation
 
 ```bash
-uv tool install dazel     # or: pipx install dazel
+uv tool install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/dazel-1.0.0-py3-none-any.whl
+# or: pipx install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/dazel-1.0.0-py3-none-any.whl
 ```
+
+Install from the [GitHub releases](https://github.com/ArmisSecurity/dazel/releases). `dazel` on PyPI is
+still 0.0.43, because publishing there is paused.
 
 dazel needs Python 3.11 or newer and Docker. Bazel itself does not need to be installed on the host.
 
