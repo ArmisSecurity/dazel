@@ -1,7 +1,7 @@
 # A minimal image for running bazel through dazel. Point DAZEL_DOCKERFILE at it, or use it as a base
 # for a project-specific image. Bazelisk is installed as `bazel`, so the workspace's `.bazelversion`
 # (or USE_BAZEL_VERSION) selects the bazel release.
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ARG BAZELISK_VERSION=v1.30.0
 ARG BAZELISK_SHA256_AMD64=a248ae2b2b62b5baebb748f6fba7203bff1a27e5d01b55399a8406744cb539e8

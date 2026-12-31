@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `ArmisSecurity/dazel` is **Armis Security's maintained fork of dazel**, open source (MIT) and public. The original is [nadirizr/dazel](https://github.com/nadirizr/dazel), which published the 0.0.x releases; 1.0 onwards is developed and released here. Issues, PRs and releases go to `ArmisSecurity/dazel`, not upstream. GitHub does not mark it as a fork, so `gh` has no parent repository to target.
 
-dazel runs bazel inside a Docker container as a transparent proxy: `dazel build //...` becomes `docker exec ... bazel build //...`, with the workspace and bazel output directories bind mounted at the same paths as on the host. It is a typed Python (>=3.11) package with no runtime dependencies, for Linux and macOS.
+dazel runs bazel inside a Docker container as a transparent proxy: `dazel build //...` becomes `docker exec ... bazel build //...`, with the workspace and bazel output directories bind mounted at the same paths as on the host. It is a typed Python (>=3.12) package with no runtime dependencies, for Linux and macOS.
 
 ## Tooling
 
@@ -33,7 +33,7 @@ docker build -t dazel .      # the sample image
 Integration tests skip when Docker is unavailable; `DAZEL_REQUIRE_DOCKER=1` (set in CI) makes them fail instead.
 ## CI and releases
 
-- `ci.yml`: lint, PR title, unit tests (Python 3.11–3.14 on Linux, 3.14 on macOS), integration, package and multi-arch image.
+- `ci.yml`: lint, PR title, unit tests (Python 3.12–3.14 on Linux, 3.14 on macOS), integration, package and multi-arch image.
 - `wheels.yml`: builds and smoke tests the wheel on Linux x86_64, Linux arm64 and macOS 26, and uploads one workflow artifact per platform. The wheel is pure Python (`py3-none-any`).
 - `release.yml`: on a `v<version>` tag, publishes `ghcr.io/armissecurity/dazel` and a GitHub release. PyPI publishing is paused, so PyPI still serves 0.0.43.
 

@@ -4,12 +4,9 @@ import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeVar
 
 from dazel.config import Config, load_config
 from dazel.executor import Output
-
-T = TypeVar("T")
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +27,7 @@ class FakeExecutor:
     missing: set[str] = field(default_factory=set)
     calls: list[Call] = field(default_factory=list)
 
-    def _lookup(self, table: Mapping[str, T], argv: Sequence[str], default: T) -> T:
+    def _lookup[T](self, table: Mapping[str, T], argv: Sequence[str], default: T) -> T:
         line = " ".join(argv)
         matches = [key for key in table if line.startswith(key)]
         return table[max(matches, key=len)] if matches else default
