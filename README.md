@@ -38,7 +38,7 @@ uv tool install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/
 Install from the [GitHub releases](https://github.com/ArmisSecurity/dazel/releases). `dazel` on PyPI is
 still 0.0.43, because publishing there is paused.
 
-dazel needs Python 3.11 or newer and Docker. Bazel itself does not need to be installed on the host.
+dazel needs Python 3.12 or newer and Docker. Bazel itself does not need to be installed on the host.
 
 ## Quick start
 

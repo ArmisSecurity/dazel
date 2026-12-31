@@ -54,7 +54,7 @@ Commit messages and PR titles follow [Conventional Commits](https://www.conventi
 [gitfluff](https://github.com/Goldziher/gitfluff) `commit-msg` hook checks them locally, and CI checks
 the PR title. Pull requests are squash merged, so the PR title becomes the commit on `master`.
 
-Keep pull requests focused on one change. CI runs the hooks, the unit tests on Python 3.11 to 3.14,
+Keep pull requests focused on one change. CI runs the hooks, the unit tests on Python 3.12 to 3.14,
 the Docker integration tests, a package build and a multi-arch image build. All of them must pass.
 
 ## Releasing

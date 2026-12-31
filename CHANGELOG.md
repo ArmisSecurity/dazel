@@ -11,6 +11,11 @@ change (0.0.4, 0.0.7, 0.0.21), are left out.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Python 3.12 or newer.
+- The sample `Dockerfile` is based on Debian trixie, which ships Python 3.13.
+
 ## [1.0.0] - 2026-12-31
 
 First release maintained by Armis open source. A rewrite of the single-file 0.0.x `dazel.py` as a typed
