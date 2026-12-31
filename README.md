@@ -514,7 +514,8 @@ Commit messages and pull request titles follow [Conventional Commits](https://ww
 [gitfluff](https://github.com/Goldziher/gitfluff) checks them in the `commit-msg` hook and in CI.
 
 Releases are cut by pushing a `v<version>` tag that matches `pyproject.toml`. The release workflow then
-publishes to PyPI through trusted publishing.
+publishes the image to `ghcr.io/armissecurity/dazel` and creates the GitHub release. Publishing to PyPI is
+paused.
 
 ## License
 

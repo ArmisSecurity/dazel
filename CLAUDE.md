@@ -30,12 +30,12 @@ uv run pytest -m integration --no-cov [-k <name>]  # needs a Docker daemon
 docker build -t dazel .      # the sample image
 ```
 
-Integration tests skip when Docker is unavailable; `DAZEL_REQUIRE_DOCKER=1` (set in CI) makes them fail instead. 
+Integration tests skip when Docker is unavailable; `DAZEL_REQUIRE_DOCKER=1` (set in CI) makes them fail instead.
 ## CI and releases
 
 - `ci.yml`: lint, PR title, unit tests (Python 3.11–3.14 on Linux, 3.14 on macOS), integration, package and multi-arch image.
 - `wheels.yml`: builds and smoke tests the wheel on Linux x86_64, Linux arm64 and macOS 26, and uploads one workflow artifact per platform. The wheel is pure Python (`py3-none-any`).
-- `release.yml`: on a `v<version>` tag, publishes to PyPI (trusted publishing, environment `pypi`), `ghcr.io/armissecurity/dazel` and GitHub releases.
+- `release.yml`: on a `v<version>` tag, publishes `ghcr.io/armissecurity/dazel` and a GitHub release. PyPI publishing is paused, so PyPI still serves 0.0.43.
 
 `master` is protected and requires the `ci.yml` checks by name, so renaming a job or changing a matrix value blocks merging until the protection rule is updated. Use GitHub-hosted runners only, and pin actions to a commit SHA with a version comment.
 
