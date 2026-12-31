@@ -66,8 +66,8 @@ Maintainers release in four steps:
 3. Merge.
 4. Push a `v<version>` tag.
 
-The release workflow then publishes to PyPI (trusted publishing with attestations) and to
-`ghcr.io/armissecurity/dazel`, and it creates the GitHub release.
+The release workflow then publishes to `ghcr.io/armissecurity/dazel` and creates the GitHub release with
+the sdist and wheel. Publishing to PyPI is paused.
 
 ## Code of conduct
 
