@@ -1,12 +1,14 @@
 """Command line entry point: forwards arguments to bazel inside the dazel container."""
 
 import logging
+import signal
 import subprocess
 import sys
 from collections.abc import Sequence
 
 from dazel.clean import UnsafeCleanError
 from dazel.config import ConfigError
+from dazel.executor import SIGNAL_EXIT_BASE
 from dazel.instance import DockerInstance
 from dazel.version import installed_version
 from dazel.workspace import WorkspaceNotFoundError
@@ -33,6 +35,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     try:
         return _dispatch(DockerInstance.from_config(), args)
+    except KeyboardInterrupt:
+        return SIGNAL_EXIT_BASE + signal.SIGINT
     except (
         WorkspaceNotFoundError,
         ConfigError,

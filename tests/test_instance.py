@@ -276,7 +276,6 @@ def test_start_says_which_legacy_container_it_removes(tmp_path: Path, caplog: py
     assert "docker rm dazel" in executor.lines()
     [record] = [r for r in caplog.records if "legacy" in r.getMessage()]
     assert "'dazel'" in record.getMessage()
-    assert "ports" in record.getMessage()
 
 
 def test_start_leaves_other_containers_alone_in_per_workspace_mode(tmp_path: Path) -> None:
@@ -286,16 +285,18 @@ def test_start_leaves_other_containers_alone_in_per_workspace_mode(tmp_path: Pat
     assert "docker rm dazel" not in executor.lines()
 
 
-@pytest.mark.parametrize(("only_primary", "removed"), [("1", False), ("0", True)])
+@pytest.mark.parametrize(
+    ("only_primary", "ports", "removed"), [("1", "1:1", False), ("0", "1:1", True), ("0", "", False)]
+)
 def test_a_linked_worktree_removes_the_legacy_container_only_when_it_publishes_ports(
-    tmp_path: Path, only_primary: str, *, removed: bool
+    tmp_path: Path, only_primary: str, ports: str, *, removed: bool
 ) -> None:
     executor = FakeExecutor(captures=legacy_present())
     inst = instance(
         make_linked_worktree(make_workspace(tmp_path)),
         executor,
         DAZEL_PER_WORKSPACE_CONTAINER="1",
-        DAZEL_PORTS="1:1",
+        DAZEL_PORTS=ports,
         DAZEL_PORTS_ONLY_PRIMARY=only_primary,
     )
     assert inst.start() == 0

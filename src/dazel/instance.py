@@ -20,7 +20,8 @@ from dazel.executor import Executor, Output, executor_for
 from dazel.legacy import clean_legacy
 from dazel.lock import LOCK_NAME, exclusive_lock
 from dazel.orphans import OrphanCleanup, clean_orphans
-from dazel.plan import Plan, host_dirs_to_create, is_predefined_network, make_plan, publish_ports
+from dazel.plan import Plan, host_dirs_to_create, is_predefined_network, make_plan
+from dazel.workspace import is_linked_worktree
 
 logger = logging.getLogger("dazel")
 
@@ -136,12 +137,12 @@ class DockerInstance:
         legacy = cfg.instance_name
         if not cfg.per_workspace_container or legacy == plan.instance_name:
             return
-        if not publish_ports(cfg):
+        if is_linked_worktree(cfg.directory) and not plan.ports:
             # It cannot be in the way here, and a checkout that still shares it may be running a build.
             return
         if legacy not in executor.capture(docker.ps_argv(cfg, legacy, include_stopped=True)).split():
             return
-        logger.warning("Removing the legacy shared container '%s' (it holds the published ports)", legacy)
+        logger.warning("Removing the legacy shared container '%s': this checkout has its own now", legacy)
         executor.call(docker.stop_argv(cfg, legacy), output=Output.DISCARD)
         executor.call(docker.rm_argv(cfg, legacy), output=Output.DISCARD)
 

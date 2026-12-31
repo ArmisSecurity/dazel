@@ -67,7 +67,7 @@ Maintainers release in four steps:
 4. Push a `v<version>` tag.
 
 The release workflow then publishes to `ghcr.io/armissecurity/dazel` and creates the GitHub release with
-the sdist and wheel, which do not expire. Publishing to PyPI is paused.
+the sdist and wheel, which do not expire, and the changelog section as notes. Publishing to PyPI is paused.
 
 ## Code of conduct
 

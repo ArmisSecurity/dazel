@@ -83,6 +83,13 @@ def test_git_file_pointing_into_worktrees_is_a_linked_worktree(tmp_path: Path) -
     assert is_linked_worktree(make_linked_worktree(primary))
 
 
+def test_a_workspace_below_the_root_of_a_linked_worktree_is_linked(tmp_path: Path) -> None:
+    primary = make_workspace(tmp_path)
+    nested = make_workspace(make_linked_worktree(primary), name="sub/nested")
+    assert is_linked_worktree(nested)
+    assert primary_checkout(nested) == primary / "sub" / "nested"
+
+
 def test_git_file_of_a_submodule_is_not_a_linked_worktree(tmp_path: Path) -> None:
     submodule = make_workspace(tmp_path)
     (submodule / ".git").write_text("gitdir: ../.git/modules/sub\n", encoding="utf-8")

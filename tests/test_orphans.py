@@ -1,6 +1,6 @@
 import os
 import shutil
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -9,6 +9,7 @@ import pytest
 from dazel import DockerInstance, cli
 from dazel.bazel import WorkspaceMarker, read_workspace_marker, write_workspace_marker
 from dazel.clean import UnsafeCleanError
+from dazel.executor import Output
 from dazel.lock import LOCK_NAME
 from dazel.orphans import CLEAN_LOCK_NAME, REMOVED_SUFFIX, Orphan, OrphanCleanup, find_orphans
 from dazel.workspace import workspace_digest
@@ -174,6 +175,21 @@ def test_an_orphan_that_cannot_be_removed_is_reported_and_does_not_block_the_oth
     assert [base.is_dir() for base in bases] == [True, False]
 
 
+def test_ctrl_c_in_a_docker_command_stops_the_removal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(make_workspace(tmp_path, "DAZEL_PER_WORKSPACE_CONTAINER = True\n"))
+    root = tmp_path / "out"
+    monkeypatch.setenv("DAZEL_BAZEL_USER_OUTPUT_ROOT", str(root))
+    bases = [make_base(root, tmp_path / name) for name in ("gone-a", "gone-b")]
+    executor = FakeExecutor(captures=present(*bases), exit_codes={"docker stop": 130})
+    monkeypatch.setattr("dazel.instance.executor_for", lambda _machine: executor)
+    assert cli.main([cli.CLEAN_ORPHANS_FLAG, cli.CONFIRM_FLAG]) == 130
+    assert all(base.is_dir() for base in bases)
+    assert not any(line.startswith("docker rm") for line in executor.lines())
+    assert capsys.readouterr() == ("", "")
+
+
 def test_an_interrupted_removal_is_finished_by_the_next_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     instance, root = lab(tmp_path, FakeExecutor())
     gone = make_base(root, tmp_path / "gone")
@@ -223,14 +239,23 @@ def test_a_workspace_created_again_before_the_start_lock_is_held_is_kept(
     assert executor.calls == []
 
 
-def test_only_the_rename_holds_the_start_lock_and_only_one_removal_runs_at_a_time(
+def test_the_start_lock_is_held_until_the_rename_and_only_one_removal_runs_at_a_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    instance, root = lab(tmp_path, FakeExecutor())
-    make_base(root, tmp_path / "gone")
     locks = LockRecorder()
-    monkeypatch.setattr("dazel.orphans.exclusive_lock", locks)
     held: dict[str, list[str]] = {}
+
+    class LockAwareExecutor(FakeExecutor):
+        def call(
+            self, argv: Sequence[str], env: Mapping[str, str] | None = None, output: Output = Output.STDERR
+        ) -> int:
+            held[argv[1]] = list(locks.held)
+            return super().call(argv, env, output)
+
+    executor = LockAwareExecutor()
+    instance, root = lab(tmp_path, executor)
+    executor.captures.update(present(make_base(root, tmp_path / "gone")))
+    monkeypatch.setattr("dazel.orphans.exclusive_lock", locks)
     real_rename, real_rmtree = Path.rename, shutil.rmtree
 
     def rename(path: Path, target: Path) -> Path:
@@ -244,7 +269,8 @@ def test_only_the_rename_holds_the_start_lock_and_only_one_removal_runs_at_a_tim
     monkeypatch.setattr(Path, "rename", rename)
     monkeypatch.setattr("dazel.clean.shutil.rmtree", rmtree)
     assert len(instance.clean_orphans(delete=True).orphans) == 1
-    assert held == {"rename": [CLEAN_LOCK_NAME, LOCK_NAME], "delete": [CLEAN_LOCK_NAME]}
+    both = [CLEAN_LOCK_NAME, LOCK_NAME]
+    assert held == {"stop": both, "rm": both, "rename": both, "delete": [CLEAN_LOCK_NAME]}
 
 
 def test_refuses_without_per_workspace_mode(tmp_path: Path) -> None:

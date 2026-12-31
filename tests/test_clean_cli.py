@@ -80,15 +80,31 @@ def test_clean_removes_container_output_base_and_run_file(tmp_path: Path) -> Non
     other_base = tmp_path / "out" / "other"
     other_base.mkdir()
     run_file_of(cfg).write_text("x\n", encoding="utf-8")
-    executor = FakeExecutor()
+    listing = f"docker ps --all --filter name=^{plan.instance_name}$"
+    executor = FakeExecutor(captures={listing: f"{plan.instance_name}\n"})
     assert clean_workspace(cfg, plan, executor) == 0
-    assert executor.lines() == [
+    assert executor.lines()[1:] == [
         f"docker stop {plan.instance_name}",
         f"docker rm {plan.instance_name}",
     ]
     assert not plan.layout.base.exists()
     assert not run_file_of(cfg).exists()
     assert other_base.exists()
+
+
+@pytest.mark.parametrize("failure", ["docker ps", "docker rm"])
+def test_clean_keeps_the_output_base_when_the_container_cannot_be_removed(tmp_path: Path, failure: str) -> None:
+    cfg = build_config(make_workspace(tmp_path), {"DAZEL_PER_WORKSPACE_CONTAINER": "1"})
+    plan = make_plan(cfg)
+    assert plan.layout.base is not None
+    plan.layout.base.mkdir(parents=True)
+    run_file_of(cfg).write_text("x\n", encoding="utf-8")
+    listing = "FAIL" if failure == "docker ps" else f"{plan.instance_name}\n"
+    executor = FakeExecutor(captures={"docker ps --all": listing}, exit_codes={"docker rm": 1})
+    with pytest.raises((UnsafeCleanError, subprocess.CalledProcessError)):
+        clean_workspace(cfg, plan, executor)
+    assert plan.layout.base.is_dir()
+    assert run_file_of(cfg).exists()
 
 
 def root_owned_files(monkeypatch: pytest.MonkeyPatch) -> None:

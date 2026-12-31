@@ -4,11 +4,10 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from dazel import docker
 from dazel.bazel import WorkspaceMarker, read_workspace_marker
-from dazel.clean import UnsafeCleanError, remove_tree_as_root
+from dazel.clean import UnsafeCleanError, remove_container, remove_tree_as_root
 from dazel.config import Config
-from dazel.executor import Executor, Output
+from dazel.executor import Executor
 from dazel.lock import exclusive_lock
 from dazel.plan import Plan
 from dazel.workspace import is_workspace_digest, workspace_digest
@@ -72,27 +71,18 @@ def find_orphans(root: Path) -> list[Orphan]:
     return [orphan for entry in entries if (orphan := _orphan_at(entry))]
 
 
-def _remove_container(cfg: Config, executor: Executor, name: str) -> None:
-    if name not in executor.capture(docker.ps_argv(cfg, name, include_stopped=True)).split():
-        return
-    executor.call(docker.stop_argv(cfg, name), output=Output.DISCARD)
-    if executor.call(docker.rm_argv(cfg, name), output=Output.DISCARD):
-        msg = f"Could not remove the container '{name}'; its output base is kept"
-        raise UnsafeCleanError(msg)
-
-
 def _set_aside(cfg: Config, executor: Executor, orphan: Orphan, lock_path: Path) -> Path | None:
     """Remove the orphan's container and rename its base; ``None`` when it is no orphan any more.
 
-    Deleting a base takes minutes, so the lock every dazel start-up needs is held only for the rename.
-    A workspace created again at the same path then starts with a new base, not a half-deleted one.
+    The lock every dazel start-up needs is held for this, and not while the base is deleted, which takes
+    minutes. A workspace created again at the same path then starts with a new base, not a half-deleted one.
     """
     if orphan.marker is None:
         return orphan.base
     with exclusive_lock(lock_path):
         if _orphan_at(orphan.base) != orphan:
             return None
-        _remove_container(cfg, executor, orphan.marker.container)
+        remove_container(cfg, executor, orphan.marker.container)
         return orphan.base.rename(orphan.base.with_name(f"{orphan.base.name}{REMOVED_SUFFIX}"))
 
 

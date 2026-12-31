@@ -31,8 +31,8 @@ This fork continues that project: 1.0 is a typed rewrite of the original `dazel.
 ## Installation
 
 ```bash
-uv tool install https://github.com/ArmisSecurity/dazel/releases/download/v1.1.0/dazel-1.1.0-py3-none-any.whl
-# or: pipx install https://github.com/ArmisSecurity/dazel/releases/download/v1.1.0/dazel-1.1.0-py3-none-any.whl
+uv tool install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/dazel-1.0.0-py3-none-any.whl
+# or: pipx install https://github.com/ArmisSecurity/dazel/releases/download/v1.0.0/dazel-1.0.0-py3-none-any.whl
 ```
 
 Install from the [GitHub releases](https://github.com/ArmisSecurity/dazel/releases). `dazel` on PyPI is
@@ -159,7 +159,7 @@ other. Set `DAZEL_PER_WORKSPACE_CONTAINER = True` to give each workspace:
 
 - **Its own container and output base**: `<DAZEL_INSTANCE_NAME>_<md5>` and
   `<DAZEL_BAZEL_USER_OUTPUT_ROOT>/<md5>`, keyed on the workspace's real path. dazel writes
-  `WORKSPACE: <path>` into `<base>/README`, so a base whose worktree is gone can be identified and
+  `WORKSPACE: <path>` and `CONTAINER: <name>` into `<base>/README`, so a base whose worktree is gone can be identified and
   removed.
 - **A shared image, compose project and network.** Compose runs with `--project-directory` set to the
   compose file's location in the *primary* checkout, so relative bind mounts resolve the same from every
@@ -173,8 +173,8 @@ other. Set `DAZEL_PER_WORKSPACE_CONTAINER = True` to give each workspace:
 Before removing a worktree, `dazel --dazel-clean-workspace` in it removes its container and output base.
 Afterwards, `dazel --dazel-clean-orphans --yes` in any other checkout with the same output root removes those of
 every workspace whose directory is gone. A workspace on a volume that is not mounted counts as gone too: its
-container and bazel outputs are removed, its files are not touched. Bases last started by dazel 1.0.0 are not
-recognised; remove those by hand.
+container and bazel outputs are removed, its files are not touched. Containers are looked up on the current Docker
+daemon only; one started on another daemon or Docker context stays there.
 
 A per-workspace output base starts cold. Share work between them with a disk cache:
 `DAZEL_BAZEL_DISK_CACHE = "~/.cache/bazel-disk:/root/.cache/bazel-disk"` mounts one host directory in
