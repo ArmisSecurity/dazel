@@ -10,6 +10,8 @@ from dazel.config import Config
 OUTPUT_SUBDIRS = ("external", "action_cache", "execroot")
 BAZEL_ROOT_MARKER = "/_bazel"
 README_NAME = "README"
+WORKSPACE_PREFIX = "WORKSPACE: "
+CONTAINER_PREFIX = "CONTAINER: "
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,16 +23,41 @@ class OutputLayout:
     mount_dirs: tuple[Path, ...] = ()
 
 
-def write_workspace_marker(base: Path, workdir: Path) -> None:
+@dataclass(frozen=True, slots=True)
+class WorkspaceMarker:
+    """What dazel records in an output base: the workspace it belongs to and that workspace's container."""
+
+    workspace: Path
+    container: str
+
+
+def write_workspace_marker(base: Path, marker: WorkspaceMarker) -> None:
     """Record on the host which workspace ``base`` belongs to, in bazel's own README format.
 
     Only the subdirectories of a base are bind mounted, so bazel's real README stays inside the
     container. Writing the same first line beside them lets host cleanup tools tell a base from an
-    orphan: the container sees the workspace at the same path as the host, so it is ``workdir``.
+    orphan: the container sees the workspace at the same path as the host. The container line is
+    dazel's own, and tells its bases from those of a bazel on the host with the same output root.
     """
     (base / README_NAME).write_text(
-        f"WORKSPACE: {workdir}\n\nWritten by dazel; bazel's own README is inside the container.\n", encoding="utf-8"
+        f"{WORKSPACE_PREFIX}{marker.workspace}\n\n"
+        "Written by dazel; bazel's own README is inside the container.\n"
+        f"{CONTAINER_PREFIX}{marker.container}\n",
+        encoding="utf-8",
     )
+
+
+def read_workspace_marker(base: Path) -> WorkspaceMarker | None:
+    """Return what ``write_workspace_marker`` recorded for ``base``; ``None`` for a base dazel did not make."""
+    try:
+        lines = (base / README_NAME).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not lines or not lines[0].startswith(WORKSPACE_PREFIX) or not lines[-1].startswith(CONTAINER_PREFIX):
+        return None
+    workspace = Path(lines[0].removeprefix(WORKSPACE_PREFIX))
+    container = lines[-1].removeprefix(CONTAINER_PREFIX)
+    return WorkspaceMarker(workspace, container) if workspace.is_absolute() and container else None
 
 
 def container_user_root() -> str:

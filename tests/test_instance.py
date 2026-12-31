@@ -16,7 +16,7 @@ from dazel import instance as instance_module
 from dazel.docker import Terminal
 from dazel.executor import Output
 
-from fake_support import FakeExecutor, build_config, make_workspace, run_file_of
+from fake_support import FakeExecutor, build_config, make_linked_worktree, make_workspace, run_file_of
 
 TERMINAL = Terminal(100, 30, "xterm", tty=False)
 
@@ -273,9 +273,9 @@ def test_start_removes_a_legacy_container_holding_the_ports(tmp_path: Path) -> N
 def test_start_says_which_legacy_container_it_removes(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     executor = FakeExecutor(captures=legacy_present())
     instance(make_workspace(tmp_path), executor, DAZEL_PER_WORKSPACE_CONTAINER="1").start()
+    assert "docker rm dazel" in executor.lines()
     [record] = [r for r in caplog.records if "legacy" in r.getMessage()]
     assert "'dazel'" in record.getMessage()
-    assert "ports" in record.getMessage()
 
 
 def test_start_leaves_other_containers_alone_in_per_workspace_mode(tmp_path: Path) -> None:
@@ -283,6 +283,25 @@ def test_start_leaves_other_containers_alone_in_per_workspace_mode(tmp_path: Pat
     instance(make_workspace(tmp_path), executor, DAZEL_PER_WORKSPACE_CONTAINER="1").start()
     assert "docker stop dazel" not in executor.lines()
     assert "docker rm dazel" not in executor.lines()
+
+
+@pytest.mark.parametrize(
+    ("only_primary", "ports", "removed"), [("1", "1:1", False), ("0", "1:1", True), ("0", "", False)]
+)
+def test_a_linked_worktree_removes_the_legacy_container_only_when_it_publishes_ports(
+    tmp_path: Path, only_primary: str, ports: str, *, removed: bool
+) -> None:
+    executor = FakeExecutor(captures=legacy_present())
+    inst = instance(
+        make_linked_worktree(make_workspace(tmp_path)),
+        executor,
+        DAZEL_PER_WORKSPACE_CONTAINER="1",
+        DAZEL_PORTS=ports,
+        DAZEL_PORTS_ONLY_PRIMARY=only_primary,
+    )
+    assert inst.start() == 0
+    assert ("docker stop dazel" in executor.lines()) is removed
+    assert ("docker rm dazel" in executor.lines()) is removed
 
 
 def test_start_does_not_look_for_a_legacy_container_in_shared_mode(tmp_path: Path) -> None:

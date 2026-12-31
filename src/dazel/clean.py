@@ -4,12 +4,14 @@ import logging
 import os
 import shlex
 import shutil
+import signal
 import stat
+from collections.abc import Sequence
 from pathlib import Path
 
 from dazel import docker
 from dazel.config import Config
-from dazel.executor import Executor, Output
+from dazel.executor import SIGNAL_EXIT_BASE, Executor, Output
 from dazel.plan import Plan
 
 logger = logging.getLogger("dazel")
@@ -35,6 +37,24 @@ def remove_tree(path: Path) -> None:
         shutil.rmtree(path)
 
 
+def _call(executor: Executor, argv: Sequence[str], output: Output = Output.STDERR) -> int:
+    # Ctrl-C is left to the child, so without this it would only skip one docker command and the removal go on.
+    status = executor.call(argv, output=output)
+    if status == SIGNAL_EXIT_BASE + signal.SIGINT:
+        raise KeyboardInterrupt
+    return status
+
+
+def remove_container(cfg: Config, executor: Executor, name: str) -> None:
+    """Stop and remove the container ``name`` if it exists; raises ``UnsafeCleanError`` when that fails."""
+    if name not in executor.capture(docker.ps_argv(cfg, name, include_stopped=True)).split():
+        return
+    _call(executor, docker.stop_argv(cfg, name), Output.DISCARD)
+    if _call(executor, docker.rm_argv(cfg, name), Output.DISCARD):
+        msg = f"Could not remove the container '{name}'; its output base is kept"
+        raise UnsafeCleanError(msg)
+
+
 def remove_tree_as_root(cfg: Config, plan: Plan, executor: Executor, path: Path) -> None:
     """Remove ``path``; on Linux fall back to removing what the root container created as root.
 
@@ -53,7 +73,7 @@ def remove_tree_as_root(cfg: Config, plan: Plan, executor: Executor, path: Path)
                 f"Run as root: rm -rf {shlex.quote(str(path))}"
             )
             raise UnsafeCleanError(msg) from None
-        if executor.call(argv) or path.exists():
+        if _call(executor, argv) or path.exists():
             msg = f"Could not remove {path}: files created by the container are owned by root. Run: {shlex.join(argv)}"
             raise UnsafeCleanError(msg) from None
 
@@ -62,14 +82,14 @@ def clean_workspace(cfg: Config, plan: Plan, executor: Executor) -> int:
     """Remove this workspace's container, output base and run file; return an exit status.
 
     Refuses to run unless the workspace has its own container, since the container and the
-    output base are otherwise shared by every workspace.
+    output base are otherwise shared by every workspace. The output base is kept when the container
+    cannot be removed: it records which container is left.
     """
     if not plan.digest or plan.layout.base is None:
         msg = "Cleaning needs DAZEL_PER_WORKSPACE_CONTAINER (or DAZEL_WORKSPACE_HEX) to be enabled"
         raise UnsafeCleanError(msg)
     logger.info("Removing container '%s'", plan.instance_name)
-    executor.call(docker.stop_argv(cfg, plan.instance_name), output=Output.DISCARD)
-    executor.call(docker.rm_argv(cfg, plan.instance_name), output=Output.DISCARD)
+    remove_container(cfg, executor, plan.instance_name)
     remove_tree_as_root(cfg, plan, executor, plan.layout.base)
     if cfg.run_file:
         cfg.run_file.unlink(missing_ok=True)

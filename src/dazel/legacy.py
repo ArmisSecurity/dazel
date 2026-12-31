@@ -1,6 +1,5 @@
 """Removal of the shared output base the pre-per-workspace dazel left directly under the output root."""
 
-import re
 from pathlib import Path
 
 from dazel import docker
@@ -8,16 +7,16 @@ from dazel.clean import UnsafeCleanError, remove_tree_as_root
 from dazel.config import Config
 from dazel.executor import Executor
 from dazel.plan import Plan
+from dazel.workspace import is_workspace_digest
 
 LEGACY_MARKERS = frozenset({"external", "execroot", "action_cache"})
 LEGACY_ENTRIES = LEGACY_MARKERS | {"server", "README", "DO_NOT_BUILD_HERE"}
 KEPT_NAMES = frozenset({"install"})
-_DIGEST = re.compile(r"[0-9a-f]{32}")
 
 
 def _is_leftover_mount_point(entry: Path) -> bool:
     is_empty_dir = entry.is_dir() and not entry.is_symlink() and not any(entry.iterdir())
-    return is_empty_dir and entry.name not in KEPT_NAMES and not _DIGEST.fullmatch(entry.name)
+    return is_empty_dir and entry.name not in KEPT_NAMES and not is_workspace_digest(entry.name)
 
 
 def legacy_paths(root: Path) -> list[Path]:
@@ -46,7 +45,10 @@ def clean_legacy(cfg: Config, plan: Plan, executor: Executor, *, delete: bool) -
         raise UnsafeCleanError(msg)
     legacy = cfg.instance_name
     if legacy in executor.capture(docker.ps_argv(cfg, legacy, include_stopped=True)).split():
-        msg = f"The legacy container '{legacy}' still exists; start dazel once (it removes it) or remove it first"
+        msg = (
+            f"The legacy container '{legacy}' still exists; start dazel once in the primary checkout "
+            "(it removes it) or remove it first"
+        )
         raise UnsafeCleanError(msg)
     paths = legacy_paths(Path(plan.layout.user_root)) if plan.layout.user_root else []
     if delete:

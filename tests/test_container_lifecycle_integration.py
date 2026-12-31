@@ -1,5 +1,6 @@
 """End to end tests against a real docker daemon: skipped when docker (or git) is unavailable."""
 
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -187,6 +188,44 @@ def test_a_legacy_container_holding_the_ports_is_replaced(lab: Lab) -> None:
     assert not container_exists(lab.instance_name)
     assert container_running(instance.instance_name)
     assert f"127.0.0.1:{port}" in docker("port", instance.instance_name)
+
+
+def test_a_linked_worktree_leaves_a_running_legacy_container_alone(lab: Lab) -> None:
+    port = free_port()
+    start_legacy_container(lab, port)
+    original = container_id(lab.instance_name)
+    linked = lab.instance(lab.linked(lab.primary(PORTS=f"127.0.0.1:{port}:8000")))
+
+    assert linked.start() == 0
+
+    assert container_running(linked.instance_name)
+    assert container_running(lab.instance_name)
+    assert container_id(lab.instance_name) == original
+
+
+def test_clean_orphans_removes_only_what_the_removed_worktree_left(lab: Lab) -> None:
+    primary = lab.primary()
+    worktree = lab.linked(primary)
+    kept, gone = lab.instance(primary), lab.instance(worktree)
+    assert kept.start() == 0
+    assert gone.start() == 0
+    kept_base, gone_base = kept.plan.layout.base, gone.plan.layout.base
+    assert kept_base is not None
+    assert gone_base is not None
+    kept_id = container_id(kept.instance_name)
+    assert kept.clean_orphans(delete=True).orphans == ()
+
+    shutil.rmtree(worktree)
+    [listed] = kept.clean_orphans(delete=False).orphans
+    assert listed.base == gone_base
+    assert container_running(gone.instance_name)
+    assert kept.clean_orphans(delete=True).orphans == (listed,)
+
+    assert not container_exists(gone.instance_name)
+    assert not gone_base.exists()
+    assert kept_base.is_dir()
+    assert container_running(kept.instance_name)
+    assert container_id(kept.instance_name) == kept_id
 
 
 def test_the_container_sees_the_workspace_at_the_host_realpath_that_the_marker_records(lab: Lab) -> None:

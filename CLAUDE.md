@@ -48,7 +48,7 @@ The layering is what keeps everything testable without Docker:
 - **Configuration** (`config.py`, `env.py`, `workspace.py`): layers `~/.dazelrc`, `.dazelrc` (or `DAZEL_RC_FILE`), `.dazelrc.local`, then `DAZEL_*` environment variables into a frozen `Config`. rc files are executed as Python, and a later layer replaces a value whole (no list merging).
 - **Planning** (`plan.py`, `bazel.py`): derives container, image, network and compose project names, mounts, ports and the output-base layout from `Config`.
 - **Pure argv builders** (`docker.py`, `compose.py`): return argv lists and touch nothing.
-- **Side effects** (`instance.py`, `clean.py`, `legacy.py`, `lock.py`): orchestrate the lifecycle, running every process through the `Executor` protocol in `executor.py`.
+- **Side effects** (`instance.py`, `clean.py`, `legacy.py`, `orphans.py`, `lock.py`): orchestrate the lifecycle, running every process through the `Executor` protocol in `executor.py`.
 
 `executor.py` is the only subprocess boundary. Commands are argv lists, never shell strings; `$VAR` expansion happens only for volumes, ports, env vars and path settings, via `env.py`.
 
@@ -56,7 +56,7 @@ Only `--dazel-*` commands given as the whole command line are handled by dazel. 
 
 ### Workspace isolation
 
-Three modes change what is shared, and `plan.py`, `compose.py`, `clean.py` and `legacy.py` all depend on which is active:
+Three modes change what is shared, and `plan.py`, `compose.py`, `clean.py`, `legacy.py` and `orphans.py` all depend on which is active:
 
 - default: one container and output base for all workspaces;
 - `DAZEL_PER_WORKSPACE_CONTAINER`: container and output base suffixed with the md5 of the workspace root; image, compose project and network shared. Compose resolves relative paths against the primary git checkout, and linked worktrees publish no ports by default;
